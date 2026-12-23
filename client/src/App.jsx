@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 import GuestRoute from './components/GuestRoute';
+import PendingRoute from './components/PendingRoute';
 import Layout from './components/Layout';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -12,6 +13,7 @@ import BatchEditPage from './pages/BatchEditPage';
 import MovementsPage from './pages/MovementsPage';
 import UsersPage from './pages/UsersPage';
 import NotFoundPage from './pages/NotFoundPage';
+import PendingPage from './pages/PendingPage';
 
 export default function App() {
   return (
@@ -19,6 +21,10 @@ export default function App() {
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+      </Route>
+
+      <Route element={<PendingRoute />}>
+        <Route path="/pending" element={<PendingPage />} />
       </Route>
 
       <Route element={<ProtectedRoute />}>

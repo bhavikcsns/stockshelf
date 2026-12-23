@@ -23,3 +23,16 @@ exports.updateRole = asyncHandler(async (req, res) => {
 
   res.status(200).json({ success: true, data: user });
 });
+
+// DELETE /api/users/:id — managers only. Rejects a sign-up that is waiting for approval.
+// Approved staff cannot be deleted, so the stock log never loses who made a change.
+exports.rejectUser = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.params.id);
+  if (!user) throw new HttpError(404, 'User not found');
+  if (user.role !== 'pending') {
+    throw new HttpError(400, 'Only accounts waiting for approval can be rejected');
+  }
+
+  await user.deleteOne();
+  res.status(200).json({ success: true, message: `Rejected ${user.name}` });
+});

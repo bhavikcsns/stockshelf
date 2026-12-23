@@ -34,7 +34,11 @@ const protect = asyncHandler(async (req, res, next) => {
 // Allows the request only if req.user has one of the given roles.
 const authorize = (...roles) => (req, res, next) => {
   if (!req.user || !roles.includes(req.user.role)) {
-    return next(new HttpError(403, 'You do not have permission to do this'));
+    const message =
+      req.user?.role === 'pending'
+        ? 'Your account is waiting for a store manager to approve it'
+        : 'You do not have permission to do this';
+    return next(new HttpError(403, message));
   }
   return next();
 };

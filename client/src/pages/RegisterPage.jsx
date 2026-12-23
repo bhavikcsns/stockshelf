@@ -46,7 +46,7 @@ export default function RegisterPage() {
     setFormError('');
     try {
       const user = await register(form.name.trim(), form.email.trim(), form.password);
-      toast.success(`Account created. Welcome, ${user.name.split(' ')[0]}`);
+      toast.success(`Account created, ${user.name.split(' ')[0]}. A store manager needs to approve it.`);
       navigate('/', { replace: true });
     } catch (err) {
       const fieldErrors = toFieldErrors(err);
@@ -60,7 +60,7 @@ export default function RegisterPage() {
   return (
     <AuthLayout
       title="Create your account"
-      intro="New accounts start as clerks. A store manager can change your role later."
+      intro="A store manager approves new accounts before they can see or change the stock."
       footer={
         <>
           Already have an account? <Link to="/login">Log in</Link>

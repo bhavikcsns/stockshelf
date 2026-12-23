@@ -1,6 +1,6 @@
 const express = require('express');
 const { param, body } = require('express-validator');
-const { listUsers, updateRole } = require('../controllers/user.controller');
+const { listUsers, updateRole, rejectUser } = require('../controllers/user.controller');
 const { ROLES } = require('../models/User');
 const validate = require('../middleware/validate');
 const { protect, authorize } = require('../middleware/auth');
@@ -17,5 +17,6 @@ router.patch(
   validate,
   updateRole
 );
+router.delete('/:id', param('id').isMongoId().withMessage('Invalid user id'), validate, rejectUser);
 
 module.exports = router;

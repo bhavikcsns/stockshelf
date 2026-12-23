@@ -22,4 +22,5 @@ export function describeExpiry(days, status) {
   return `${days} days left`;
 }
 
-export const roleLabel = (role) => (role === 'manager' ? 'Store manager' : 'Clerk');
+const ROLE_LABELS = { manager: 'Store manager', clerk: 'Clerk', pending: 'Waiting for approval' };
+export const roleLabel = (role) => ROLE_LABELS[role] || 'Clerk';

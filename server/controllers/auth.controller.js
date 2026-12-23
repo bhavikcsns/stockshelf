@@ -13,7 +13,9 @@ function sendAuth(res, status, user) {
   res.status(status).json({ success: true, token: signToken(user), user });
 }
 
-// POST /api/auth/register — anyone can sign up; new accounts are clerks.
+// POST /api/auth/register — anyone can sign up, but new accounts are 'pending':
+// they can log in, yet cannot see or change stock until a store manager approves them.
+// The role is never read from the request body.
 exports.register = asyncHandler(async (req, res) => {
   const { name, email, password } = req.body;
 

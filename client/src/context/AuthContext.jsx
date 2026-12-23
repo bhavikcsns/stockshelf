@@ -46,9 +46,16 @@ export function AuthProvider({ children }) {
     return data.user;
   }, []);
 
+  // Re-reads the account from the API, e.g. to see whether a manager has approved it.
+  const refresh = useCallback(async () => {
+    const data = await api('/auth/me');
+    setUser(data.user);
+    return data.user;
+  }, []);
+
   const value = useMemo(
-    () => ({ user, checking, login, register, logout, isManager: user?.role === 'manager' }),
-    [user, checking, login, register, logout]
+    () => ({ user, checking, login, register, logout, refresh, isManager: user?.role === 'manager' }),
+    [user, checking, login, register, logout, refresh]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -11,9 +11,11 @@ Grocery inventory and expiry tracking for small stores, built with the MERN stac
 ## Features
 
 - Sign up, log in, log out. Passwords are hashed with bcrypt and sessions use JWTs that expire after a day.
-- Two roles, enforced on the server:
+- Sign-up needs approval: new accounts start as **waiting for approval** and cannot see or change stock until a store manager approves them on the Team page (or rejects them).
+- Roles, enforced on the server:
+  - **Waiting for approval:** can log in, but every stock route returns `403`.
   - **Clerk:** view stock, receive batches, edit batch details, record stock in and out.
-  - **Store manager:** everything a clerk can do, plus delete batches and change team members' roles.
+  - **Store manager:** everything a clerk can do, plus delete batches, approve or reject sign-ups and change team members' roles.
 - Full CRUD for batches, with stock changes going through IN/OUT movements so the stock log is always complete.
 - A "today" dashboard that lists expired and expiring batches and low stock, plus stock value by category.
 - Search, filter, sort and pagination, all done in MongoDB.
@@ -28,7 +30,7 @@ Grocery inventory and expiry tracking for small stores, built with the MERN stac
 | Backend  | Node.js, Express 4, express-validator, express-rate-limit |
 | Database | MongoDB with Mongoose 8 |
 | Auth     | bcryptjs, jsonwebtoken (JWT) |
-| Testing  | Postman collection (34 requests, 54 assertions) |
+| Testing  | Postman collection (45 requests, 66 assertions) |
 
 ## Project structure
 
@@ -93,12 +95,14 @@ npm run dev     # opens on http://localhost:5173
 
 ### 3. Log in
 
-| Role          | Email                   | Password      |
-| ------------- | ----------------------- | ------------- |
-| Store manager | `manager@stockshelf.in` | `Manager@123` |
-| Clerk         | `clerk@stockshelf.in`   | `Clerk@1234`  |
+`npm run seed` creates two demo accounts. Their passwords are whatever you set as `SEED_MANAGER_PASSWORD` and `SEED_CLERK_PASSWORD` in `server/.env`; they are never stored in this repo.
 
-Or create a new account on the sign-up page. New accounts start as clerks.
+| Role          | Email                   |
+| ------------- | ----------------------- |
+| Store manager | `manager@stockshelf.in` |
+| Clerk         | `clerk@stockshelf.in`   |
+
+Or create a new account on the sign-up page. It waits for a store manager to approve it on the **Team** page.
 
 ## Environment variables
 
@@ -111,6 +115,8 @@ Or create a new account on the sign-up page. New accounts start as clerks.
 | `JWT_SECRET`     | a long random string                      | Signs login tokens (the server refuses to start without it) |
 | `JWT_EXPIRES_IN` | `1d`                                      | How long a login lasts |
 | `CLIENT_URL`     | `http://localhost:5173`                   | Frontend address allowed by CORS (comma-separate several) |
+| `SEED_MANAGER_PASSWORD` | your choice                        | Password for the demo manager created by `npm run seed` |
+| `SEED_CLERK_PASSWORD`   | your choice                        | Password for the demo clerk created by `npm run seed` |
 
 `client/.env`
 
@@ -122,14 +128,14 @@ Both `.env` files are listed in `.gitignore`; only the `.env.example` files are 
 
 ## API
 
-All routes start with `/api`. 🔒 means a valid token is needed; 👑 means store managers only.
+All routes start with `/api`. 🔒 means logged in **and approved** (clerk or manager); accounts waiting for approval get `403`. 👑 means store managers only.
 
 | Method | Route                      | Access | What it does |
 | ------ | -------------------------- | ------ | ------------ |
 | GET    | `/health`                  | public | Health check |
-| POST   | `/auth/register`           | public | Create an account (role: clerk) |
+| POST   | `/auth/register`           | public | Create an account (role: `pending` until approved) |
 | POST   | `/auth/login`              | public | Log in, returns a JWT |
-| GET    | `/auth/me`                 | 🔒     | The logged-in user (used after a page refresh) |
+| GET    | `/auth/me`                 | logged in | The logged-in user, including pending ones (used after a page refresh) |
 | GET    | `/batches`                 | 🔒     | List batches. Query: `search`, `category`, `expiryStatus` (`ok`, `expiring-soon`, `expired`), `lowStock=true`, `sort`, `page`, `limit` |
 | GET    | `/batches/stats`           | 🔒     | Dashboard totals and value by category |
 | GET    | `/batches/categories`      | 🔒     | Category names |
@@ -140,17 +146,23 @@ All routes start with `/api`. 🔒 means a valid token is needed; 👑 means sto
 | DELETE | `/batches/:id`             | 👑     | Delete a batch and its history |
 | GET    | `/movements`               | 🔒     | Stock log. Query: `type`, `page`, `limit` |
 | GET    | `/users`                   | 👑     | List the team |
-| PATCH  | `/users/:id/role`          | 👑     | Change someone's role |
+| PATCH  | `/users/:id/role`          | 👑     | Approve a sign-up (`clerk`), change a role, or remove access (`pending`) |
+| DELETE | `/users/:id`               | 👑     | Reject a sign-up that is still waiting for approval |
 
 Status codes used: `200` OK, `201` created, `400` invalid input, `401` not logged in, `403` not allowed, `404` not found, `409` duplicate, `429` too many login attempts, `500` server error.
 
 ### Testing with Postman
 
 1. In Postman, choose **Import** and select the three files in `postman/`.
-2. Pick the **StockShelf Local** environment (top right).
-3. Open the **StockShelf API** collection and click **Run**. The login requests save the tokens automatically, and every request has tests.
+2. Pick the **StockShelf Local** environment (top right) and fill in `managerPassword` and `clerkPassword` with your `SEED_…` passwords.
+3. Open the **StockShelf API** collection and click **Run**. The login requests save the tokens automatically, and every request has tests (45 requests, 66 assertions). The run deletes its own test batch and test sign-up at the end.
 
-Or from the terminal: `npx newman run postman/StockShelf.postman_collection.json -e postman/StockShelf-Local.postman_environment.json`
+Or from the terminal:
+
+```bash
+npx newman run postman/StockShelf.postman_collection.json -e postman/StockShelf-Local.postman_environment.json \
+  --env-var managerPassword=... --env-var clerkPassword=...
+```
 
 ## Design decisions
 
@@ -159,6 +171,8 @@ Or from the terminal: `npx newman run postman/StockShelf.postman_collection.json
 **Why `ref` + `populate` and not embedding?** A batch can have hundreds of stock movements, and the stock log lists movements across all batches with paging. Keeping movements in their own collection, linked with `ref: 'Batch'` and `ref: 'User'`, keeps batch documents small and lets the log be queried and paginated on its own. `populate` fills in the batch and user names when they are shown.
 
 **Why can't quantity be edited directly?** Every change to stock goes through a movement, so the stock log always explains the current number. A stock OUT is a single atomic `findOneAndUpdate` with `quantity >= n` in the filter, so two clerks can never both take the last units.
+
+**Why do new accounts need approval?** Anyone on the internet can reach the sign-up page, but only the store's own staff should change its stock. So a new account starts as `pending`: it can log in (and see a "waiting for approval" page), but the server's `authorize('manager', 'clerk')` check returns `403` on every stock route. A manager approves it on the Team page. Because `protect` re-reads the user from MongoDB on every request, approval (or removal) takes effect immediately, even on a token issued earlier.
 
 **Where is the token stored, and what's the risk?** The JWT is kept in `localStorage` and sent as `Authorization: Bearer <token>`. It survives a page refresh, which is why the app stays logged in. The risk: any JavaScript running on the page can read `localStorage`, so a cross-site scripting (XSS) bug could steal the token. React escapes everything it renders, which lowers that risk, and tokens expire after one day. A stronger setup is an `httpOnly` cookie, which JavaScript cannot read, plus CSRF protection.
 

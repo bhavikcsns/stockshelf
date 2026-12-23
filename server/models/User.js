@@ -1,7 +1,9 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
-const ROLES = ['manager', 'clerk'];
+// 'pending' = signed up but not yet approved by a store manager: no access to stock.
+const ROLES = ['manager', 'clerk', 'pending'];
+const STAFF = ['manager', 'clerk'];
 
 const userSchema = new mongoose.Schema(
   {
@@ -28,7 +30,7 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: ROLES,
-      default: 'clerk'
+      default: 'pending'
     }
   },
   { timestamps: true }
@@ -54,3 +56,4 @@ userSchema.set('toJSON', {
 
 module.exports = mongoose.model('User', userSchema);
 module.exports.ROLES = ROLES;
+module.exports.STAFF = STAFF;

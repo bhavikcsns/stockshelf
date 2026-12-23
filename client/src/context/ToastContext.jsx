@@ -18,7 +18,7 @@ export function ToastProvider({ children }) {
   );
 
   const value = useMemo(
-    () => ({ success: (m) => show(m, 'success'), error: (m) => show(m, 'error') }),
+    () => ({ success: (m) => show(m, 'success'), error: (m) => show(m, 'error'), info: (m) => show(m, 'info') }),
     [show]
   );
 

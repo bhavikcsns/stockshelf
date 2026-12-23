@@ -10,9 +10,16 @@ const StockMovement = require('../models/StockMovement');
 const day = 24 * 60 * 60 * 1000;
 const inDays = (n) => new Date(Date.now() + n * day);
 
+// Demo passwords come from .env so they are never in the public repo.
+const { SEED_MANAGER_PASSWORD, SEED_CLERK_PASSWORD } = process.env;
+if (!SEED_MANAGER_PASSWORD || !SEED_CLERK_PASSWORD) {
+  console.error('Set SEED_MANAGER_PASSWORD and SEED_CLERK_PASSWORD in server/.env first.');
+  process.exit(1);
+}
+
 const users = [
-  { name: 'Ananya Rao', email: 'manager@stockshelf.in', password: 'Manager@123', role: 'manager' },
-  { name: 'Rahul Kumar', email: 'clerk@stockshelf.in', password: 'Clerk@1234', role: 'clerk' }
+  { name: 'Ananya Rao', email: 'manager@stockshelf.in', password: SEED_MANAGER_PASSWORD, role: 'manager' },
+  { name: 'Rahul Kumar', email: 'clerk@stockshelf.in', password: SEED_CLERK_PASSWORD, role: 'clerk' }
 ];
 
 // [sku, name, category, batchCode, supplier, qty, price, reorder, expiry in days]
@@ -88,8 +95,8 @@ async function seed() {
   await StockMovement.insertMany(movements);
 
   console.log(`Seeded ${users.length} users, ${createdBatches.length} batches, ${movements.length} movements.`);
-  console.log('Manager login: manager@stockshelf.in / Manager@123');
-  console.log('Clerk login:   clerk@stockshelf.in / Clerk@1234');
+  console.log('Manager login: manager@stockshelf.in (password: SEED_MANAGER_PASSWORD in .env)');
+  console.log('Clerk login:   clerk@stockshelf.in (password: SEED_CLERK_PASSWORD in .env)');
   await mongoose.disconnect();
 }
 
