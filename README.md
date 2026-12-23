@@ -4,6 +4,8 @@ Grocery inventory and expiry tracking for small stores, built with the MERN stac
 
 **The problem:** small grocery stores lose money on stock that expires unnoticed at the back of a shelf, and on items that run out because nobody saw they were low.
 **The users:** a **store manager**, who oversees stock and the team, and **clerks**, who receive deliveries and record sales.
+**Live demo:** https://stockshelf-ruddy.vercel.app (API: https://stockshelf-api.onrender.com/api/health). The API sleeps when idle, so the first load can take up to a minute.
+
 **What it does:** every delivery is logged as a batch with its own expiry date. StockShelf shows what to pull or discount today, what is running low, and a full log of who moved which stock and when.
 
 ## Features
@@ -175,15 +177,30 @@ Example: a clerk takes 3 units out of a batch.
 
 ## Deployment
 
+```
+Browser ──► Vercel (React build)          https://stockshelf-ruddy.vercel.app
+   │
+   └─ fetch + JWT ──► Render (Express API) https://stockshelf-api.onrender.com/api
+                          │
+                          └─ Mongoose ──► MongoDB Atlas (free M0 cluster, Mumbai)
+```
+
 | Part     | Host          | Settings |
 | -------- | ------------- | -------- |
-| Database | MongoDB Atlas | Free cluster; network access `0.0.0.0/0` because Render's IPs change |
-| API      | Render        | Root directory `server`, build `npm ci`, start `npm start`, health check `/api/health` (see `render.yaml`) |
-| Frontend | Vercel        | Root directory `client`, framework Vite; `vercel.json` sends every path to `index.html` so React Router works on refresh |
+| Database | MongoDB Atlas | Free M0 cluster. Database user `stockshelf_app` can only read and write the `stockshelf` database. Network access `0.0.0.0/0` because Render's IPs change. |
+| API      | Render        | Created from `render.yaml`: root directory `server`, build `npm ci`, start `npm start`, health check `/api/health`. |
+| Frontend | Vercel        | Root directory `client`, Vite build. `vercel.json` sends every path to `index.html` so React Router pages work on refresh. |
 
-Environment variables on Render: `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL` (the Vercel address). On Vercel: `VITE_API_URL` (the Render address + `/api`).
+**How the pieces find each other**
 
-Render's free plan sleeps after 15 minutes without traffic, so the first request after that takes about a minute. Open the site a few minutes before a demo.
+- Render's `MONGO_URI` tells the API where the database is.
+- Vercel's `VITE_API_URL` is baked into the React build at build time and tells the browser where the API is.
+- Render's `CLIENT_URL` is the Vercel address. CORS only lets requests from that address through, so another website cannot call the API from a visitor's browser.
+- Render's `JWT_SECRET` is a different secret from the local one, so local tokens do not work on the live site.
+
+Pushing to `main` redeploys the API on Render automatically. The frontend is deployed with `vercel deploy --prod` from the `client` folder.
+
+Render's free plan sleeps after 15 minutes without traffic, so the first request after that takes about a minute. Open the site a few minutes before a demo. If the internet fails, run everything locally (see Getting started); the local setup uses the MongoDB on your own machine.
 
 ## Limitations and future scope
 
