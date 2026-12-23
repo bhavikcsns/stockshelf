@@ -1,33 +1,42 @@
-﻿const jwt = require('jsonwebtoken');
+const jwt = require('jsonwebtoken');
+const User = require('../models/User');
+const HttpError = require('../utils/httpError');
+const asyncHandler = require('../utils/asyncHandler');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'stockshelf_bmsce_secret_2026';
-
-function requireAuth(req, res, next) {
-  const authHeader = req.headers.authorization || '';
-  if (!authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ success: false, message: 'Unauthorized: missing token' });
+// Checks the "Authorization: Bearer <token>" header and loads the user onto req.user.
+const protect = asyncHandler(async (req, res, next) => {
+  const header = req.headers.authorization || '';
+  if (!header.startsWith('Bearer ')) {
+    throw new HttpError(401, 'Please log in to continue');
   }
 
-  const token = authHeader.slice(7);
+  let payload;
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
-    req.user = decoded;
-    return next();
+    payload = jwt.verify(header.slice(7), process.env.JWT_SECRET);
   } catch (err) {
-    return res.status(401).json({ success: false, message: 'Unauthorized: invalid or expired token' });
+    const message =
+      err.name === 'TokenExpiredError'
+        ? 'Your session has expired, please log in again'
+        : 'Invalid token, please log in again';
+    throw new HttpError(401, message);
   }
-}
 
-function requireRole(...allowedRoles) {
-  return (req, res, next) => {
-    if (!req.user || !allowedRoles.includes(req.user.role)) {
-      return res.status(403).json({
-        success: false,
-        message: 'Forbidden: insufficient permissions for this action'
-      });
-    }
-    return next();
-  };
-}
+  // Re-read the user so a deleted account or changed role takes effect immediately.
+  const user = await User.findById(payload.id);
+  if (!user) {
+    throw new HttpError(401, 'This account no longer exists');
+  }
 
-module.exports = { requireAuth, requireRole, JWT_SECRET };
+  req.user = user;
+  next();
+});
+
+// Allows the request only if req.user has one of the given roles.
+const authorize = (...roles) => (req, res, next) => {
+  if (!req.user || !roles.includes(req.user.role)) {
+    return next(new HttpError(403, 'You do not have permission to do this'));
+  }
+  return next();
+};
+
+module.exports = { protect, authorize };

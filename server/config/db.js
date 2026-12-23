@@ -1,13 +1,13 @@
 const mongoose = require('mongoose');
 
-const connectDB = async () => {
+async function connectDB() {
   const uri = process.env.MONGO_URI;
   if (!uri) {
-    throw new Error('MONGO_URI is not defined in environment variables');
+    throw new Error('MONGO_URI is not set in .env');
   }
 
   await mongoose.connect(uri);
-  console.log('MongoDB connected for StockShelf');
-};
+  console.log(`MongoDB connected: ${mongoose.connection.host}/${mongoose.connection.name}`);
+}
 
 module.exports = connectDB;
