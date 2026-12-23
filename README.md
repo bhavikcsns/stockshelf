@@ -173,6 +173,18 @@ Example: a clerk takes 3 units out of a batch.
 7. **Response:** `201` with the updated batch and the movement.
 8. **Screen update:** the modal shows a toast ("Removed 3 × … 17 left"), closes, and the page reloads its data.
 
+## Deployment
+
+| Part     | Host          | Settings |
+| -------- | ------------- | -------- |
+| Database | MongoDB Atlas | Free cluster; network access `0.0.0.0/0` because Render's IPs change |
+| API      | Render        | Root directory `server`, build `npm ci`, start `npm start`, health check `/api/health` (see `render.yaml`) |
+| Frontend | Vercel        | Root directory `client`, framework Vite; `vercel.json` sends every path to `index.html` so React Router works on refresh |
+
+Environment variables on Render: `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL` (the Vercel address). On Vercel: `VITE_API_URL` (the Render address + `/api`).
+
+Render's free plan sleeps after 15 minutes without traffic, so the first request after that takes about a minute. Open the site a few minutes before a demo.
+
 ## Limitations and future scope
 
 - No password reset or email verification yet.

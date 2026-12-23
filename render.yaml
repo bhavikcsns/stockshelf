@@ -1,0 +1,22 @@
+# Render Blueprint for the StockShelf API.
+# Secrets are marked sync: false, so Render asks for them instead of reading them from git.
+services:
+  - type: web
+    name: stockshelf-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: JWT_EXPIRES_IN
+        value: 1d
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CLIENT_URL
+        sync: false

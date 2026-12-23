@@ -8,6 +8,9 @@ const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
+// Render and Vercel sit behind a proxy; trust its X-Forwarded-For so rate limiting sees the real client IP.
+app.set('trust proxy', 1);
+
 // Only the frontend address(es) in CLIENT_URL may call this API from a browser.
 const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .split(',')
