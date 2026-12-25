@@ -8,6 +8,14 @@ Grocery inventory and expiry tracking for small stores, built with the MERN stac
 
 **What it does:** every delivery is logged as a batch with its own expiry date. StockShelf shows what to pull or discount today, what is running low, and a full log of who moved which stock and when.
 
+## Screenshots
+
+![Dashboard showing expired, expiring and low stock](docs/screenshots/dashboard.png)
+
+| Inventory | On a phone |
+| --- | --- |
+| <img src="docs/screenshots/inventory.png" alt="Inventory list with search and filters" width="560"> | <img src="docs/screenshots/mobile.png" alt="Dashboard on a phone" width="200"> |
+
 ## Features
 
 - Sign up, log in, log out. Passwords are hashed with bcrypt and sessions use JWTs that expire after a day.
@@ -201,7 +209,7 @@ Browser ──► Vercel (React build)          https://stockshelf-ruddy.vercel.
 
 | Part     | Host          | Settings |
 | -------- | ------------- | -------- |
-| Database | MongoDB Atlas | Free M0 cluster. Database user `stockshelf_app` can only read and write the `stockshelf` database. Network access `0.0.0.0/0` because Render's IPs change. |
+| Database | MongoDB Atlas | Free M0 cluster. The API's database user can only read and write this app's database. |
 | API      | Render        | Created from `render.yaml`: root directory `server`, build `npm ci`, start `npm start`, health check `/api/health`. |
 | Frontend | Vercel        | Root directory `client`, Vite build. `vercel.json` sends every path to `index.html` so React Router pages work on refresh. |
 
@@ -214,7 +222,7 @@ Browser ──► Vercel (React build)          https://stockshelf-ruddy.vercel.
 
 Pushing to `main` redeploys the API on Render automatically. The frontend is deployed with `vercel deploy --prod` from the `client` folder.
 
-Render's free plan sleeps after 15 minutes without traffic, so the first request after that takes about a minute. Open the site a few minutes before a demo. If the internet fails, run everything locally (see Getting started); the local setup uses the MongoDB on your own machine.
+Render's free plan sleeps after 15 minutes without traffic, so the first request after that takes about a minute.
 
 ## Limitations and future scope
 
@@ -223,3 +231,7 @@ Render's free plan sleeps after 15 minutes without traffic, so the first request
 - Expiry alerts are only shown in the app; email or WhatsApp alerts would help.
 - Barcode scanning on a phone camera would make receiving stock faster.
 - Reports such as monthly wastage value and best-selling items.
+
+## Team
+
+Built by a team of three at BMS College of Engineering for a Full Stack Development course. [@bhavikcsns](https://github.com/bhavikcsns) built the React front end and handled the API integration.
